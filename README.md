@@ -1,6 +1,6 @@
 # 생활계산기 (가칭)
 
-퇴직금·대출이자·주휴수당 등 생활·재테크 계산기 모음 사이트. 정적 사이트(Astro)로 만들고 Cloudflare Pages에 무료로 배포합니다.
+퇴직금·대출이자·주휴수당 등 생활·재테크 계산기 모음 사이트. 정적 사이트(Astro)로 만들고 Cloudflare(Workers)에 무료로 배포합니다.
 
 ## 구조
 
@@ -22,38 +22,34 @@ npm run build    # dist/ 폴더에 사이트 생성
 npm run dev      # 내 컴퓨터에서 미리보기 (http://localhost:4321)
 ```
 
-## Cloudflare Pages 연결 (한 번만, 휴대폰으로 10분)
+## Cloudflare 연결 (Workers, 한 번만, 휴대폰으로 10분)
 
-연결해 두면 GitHub에 올릴 때마다 자동 배포되고, 브랜치마다 미리보기 URL이 생깁니다.
+연결해 두면 GitHub에 올릴 때마다 자동 배포됩니다. 설정은 저장소의 `wrangler.jsonc`에 있습니다.
 
 1. https://dash.cloudflare.com 가입 (무료)
-2. 왼쪽 메뉴 **Workers & Pages** → **Create application**
-3. 화면 아래쪽 **Get started**(Pages 쪽) → **Import an existing Git repository**
-4. **GitHub** 선택 → 계정 연결 → `calculater` 저장소 선택 → **Begin setup**
-5. 설정:
-   - Project name: `calculater`
-   - Production branch: `claude/zealous-edison-6hcsse` (지금 유일한 브랜치. 나중에 `main`을 만들면 Settings → Build → Branch control에서 변경)
-   - Framework preset: **Astro**
-   - Build command: `npm run build`
-   - Build output directory: `dist`
-6. **Save and Deploy** → 1~2분 뒤 `https://<프로젝트명>.pages.dev` 주소가 생김
-7. 운영 브랜치가 아닌 브랜치에 올린 작업은 `https://<브랜치명>.<프로젝트명>.pages.dev` 미리보기로 자동 배포됨 (`/`는 `-`로 바뀜)
+2. **Workers & Pages** → **Create application** → **GitHub** → `calculater` 저장소 선택
+3. 애플리케이션 설정:
+   - 프로젝트 이름: `calculater` (`wrangler.jsonc`의 `name`과 같아야 함)
+   - 빌드 명령: `npm run build`
+   - 배포 명령: `npx wrangler deploy`
+   - 미리보기 명령: `npx wrangler preview` (기본값)
+4. **배포** → 1~3분 뒤 `https://calculater.<계정 하위도메인>.workers.dev` 주소가 생김
 
-- Node 버전은 저장소의 `.node-version`(22.23.5)을 Cloudflare가 읽어 맞춤 (Astro 7은 22.23.4 이상 필요)
-- 프로젝트명이 이미 쓰여 주소가 `calculater-xxx.pages.dev`처럼 바뀌면: Settings → Variables and Secrets에 `SITE_URL` = 실제 주소 추가 후 재배포 (canonical·사이트맵·robots.txt 주소가 여기서 정해짐)
-- 참고: Cloudflare는 새 Git 연결 프로젝트에 Workers Builds를 권장하지만, Pages도 계속 동작하고 브랜치 미리보기 주소가 더 단순해서 지금은 Pages를 씀. Pages 지원 중단 공지는 2026-12-05 기준 확인되지 않음
+- Node 버전은 `.node-version`(22.23.5)으로 맞춤 (Astro 7은 22.23.4 이상 필요)
+- 실제 주소가 정해지면 Settings → 빌드 변수에 `SITE_URL` = 실제 주소를 넣고 재배포 (canonical·사이트맵·robots.txt 주소)
+- 무료 플랜: 정적 파일 요청은 무료·무제한, 파일 2만 개, 빌드 월 3,000분 (2026-12-05 문서 확인)
 
 ## 로드맵
 
 ### 1단계: 첫 버전 (~2027-01-13, 평일 저녁 짧게)
 - [x] 퇴직금 계산기 (공식 출처, 예시, FAQ 포함)
-- [ ] Cloudflare Pages 연결 (위 절차, 사용자가 대시보드에서 진행)
+- [ ] Cloudflare 연결 (위 절차, 사용자가 대시보드에서 진행)
 - [x] 대출이자 계산기: 원리금균등·원금균등·만기일시 + 상환 스케줄표 + 중도상환수수료 ([TDD 기록](docs/tdd/loan-calculator.tdd.md))
 - [ ] 주휴수당 계산기: 2027년 최저임금 공식 고시값 확인 후 작성, 주 15시간 미만 안내
 - [ ] 개인정보처리방침·소개·문의 페이지 (애드센스 심사 기본 요건)
 
 ### 2단계: 검색 등록 (첫 버전 직후)
-- [ ] 도메인 구매 → Cloudflare Pages에 연결
+- [ ] 도메인 구매 → Cloudflare Worker에 연결
   - 예상 비용: .com 연 약 1만 5천 원 내외 (Cloudflare Registrar 원가 판매, 2026년 기준 연 약 10달러대 — 구매 직전 가격 재확인)
   - 시점: 계산기 3개 완성 직후. 검색엔진이 도메인을 일찍 알수록 유리하고, 애드센스는 플랫폼 하위 주소(`*.pages.dev`)보다 본인 소유 도메인이 안전
 - [ ] 네이버 서치어드바이저: 사이트 등록 → 소유 확인 → `sitemap-index.xml` 제출
