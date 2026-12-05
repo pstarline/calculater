@@ -42,7 +42,7 @@ const jsonLd = [
     <section class="band calc">
       <div class="wrap">
         <h1>대출이자 계산기</h1>
-        <p class="lead">월 상환액과 총이자를 상환 방식별로 비교해요. 값을 바꾸면 결과가 바로 바뀝니다.</p>
+        <p class="lead">매달 낼 돈과 총이자를 상환 방식별로 나란히 비교해요.</p>
 
         <div class="grid">
           <form id="f" class="panel" novalidate>
@@ -72,7 +72,7 @@ const jsonLd = [
                 <span class="money"><input type="text" inputmode="numeric" maxlength="3" id="grace" placeholder="0" autocomplete="off" /><b>개월</b></span>
               </label>
             </details>
-            <p class="saved">입력값은 이 기기 브라우저에만 저장돼요. <button type="button" id="clear-inputs">입력 지우기</button></p>
+            <p class="saved">입력값은 이 기기 브라우저에만 저장되고 서버로 보내지 않아요. <button type="button" id="clear-inputs">입력 지우기</button></p>
           </form>
 
           <aside class="result" id="result">
