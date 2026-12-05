@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+
+// 계산기가 늘어나면 여기에 한 줄씩 추가합니다.
+const calcs = [
+  { href: '/severance/', name: '퇴직금 계산기', desc: '입사일·퇴직일·월급만 넣으면 법정 퇴직금 예상액을 바로 계산해요.', ready: true },
+  { href: '', name: '대출이자 계산기', desc: '원리금균등·원금균등·만기일시, 중도상환수수료까지.', ready: false },
+  { href: '', name: '주휴수당 계산기', desc: '주 15시간 기준과 최신 최저임금 반영.', ready: false },
+];
+---
+<Base title="생활계산기 — 퇴직금·대출이자·주휴수당 계산" description="퇴직금, 대출이자, 주휴수당 등 생활에 꼭 필요한 계산을 공식 기준과 출처를 밝혀 쉽게 계산해 드립니다.">
+  <main class="band">
+    <div class="wrap">
+      <h1>생활 속 돈 계산, 공식 기준으로 쉽게</h1>
+      <p class="lead">모든 계산기는 법령과 공공기관 자료를 출처와 기준일까지 밝혀 둡니다.</p>
+      <ul class="list">
+        {calcs.map((c) => (
+          <li class={c.ready ? '' : 'soon'}>
+            {c.ready ? <a href={c.href}><strong>{c.name}</strong><span>{c.desc}</span></a>
+                     : <div><strong>{c.name} <em>준비 중</em></strong><span>{c.desc}</span></div>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .list { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .list a, .list div { display: block; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-decoration: none; }
+  .list a:hover, .list a:focus-visible { border-color: var(--accent); }
+  .list strong { display: block; font-size: 18px; margin-bottom: 4px; }
+  .list span { color: var(--soft); font-size: 15px; }
+  .soon { opacity: .65; }
+  em { font-style: normal; font-size: 13px; color: var(--brown); margin-left: 6px; }
+</style>
