@@ -27,22 +27,27 @@ npm run dev      # 내 컴퓨터에서 미리보기 (http://localhost:4321)
 연결해 두면 GitHub에 올릴 때마다 자동 배포되고, 브랜치마다 미리보기 URL이 생깁니다.
 
 1. https://dash.cloudflare.com 가입 (무료)
-2. 왼쪽 메뉴 **Workers & Pages** → **Create** → **Pages** 탭 → **Connect to Git**
-3. GitHub 계정 연결 → `calculater` 저장소 선택
-4. 설정:
+2. 왼쪽 메뉴 **Workers & Pages** → **Create application**
+3. 화면 아래쪽 **Get started**(Pages 쪽) → **Import an existing Git repository**
+4. **GitHub** 선택 → 계정 연결 → `calculater` 저장소 선택 → **Begin setup**
+5. 설정:
+   - Project name: `calculater`
+   - Production branch: `claude/zealous-edison-6hcsse` (지금 유일한 브랜치. 나중에 `main`을 만들면 Settings → Build → Branch control에서 변경)
    - Framework preset: **Astro**
    - Build command: `npm run build`
    - Build output directory: `dist`
-5. **Save and Deploy** → 1~2분 뒤 `https://<프로젝트명>.pages.dev` 주소가 생김
-6. 이후 `claude/...` 브랜치에 올라가는 작업은 브랜치별 미리보기 주소로 자동 배포됨
+6. **Save and Deploy** → 1~2분 뒤 `https://<프로젝트명>.pages.dev` 주소가 생김
+7. 운영 브랜치가 아닌 브랜치에 올린 작업은 `https://<브랜치명>.<프로젝트명>.pages.dev` 미리보기로 자동 배포됨 (`/`는 `-`로 바뀜)
 
-프로젝트명이 `calculater`가 아니면 `astro.config.mjs`의 `site`와 `public/robots.txt`의 주소를 바꿔 주세요.
+- Node 버전은 저장소의 `.node-version`(22.23.5)을 Cloudflare가 읽어 맞춤 (Astro 7은 22.23.4 이상 필요)
+- 프로젝트명이 이미 쓰여 주소가 `calculater-xxx.pages.dev`처럼 바뀌면: Settings → Variables and Secrets에 `SITE_URL` = 실제 주소 추가 후 재배포 (canonical·사이트맵·robots.txt 주소가 여기서 정해짐)
+- 참고: Cloudflare는 새 Git 연결 프로젝트에 Workers Builds를 권장하지만, Pages도 계속 동작하고 브랜치 미리보기 주소가 더 단순해서 지금은 Pages를 씀. Pages 지원 중단 공지는 2026-12-05 기준 확인되지 않음
 
 ## 로드맵
 
 ### 1단계: 첫 버전 (~2027-01-13, 평일 저녁 짧게)
 - [x] 퇴직금 계산기 (공식 출처, 예시, FAQ 포함)
-- [ ] Cloudflare Pages 연결 (위 절차)
+- [ ] Cloudflare Pages 연결 (위 절차, 사용자가 대시보드에서 진행)
 - [x] 대출이자 계산기: 원리금균등·원금균등·만기일시 + 상환 스케줄표 + 중도상환수수료 ([TDD 기록](docs/tdd/loan-calculator.tdd.md))
 - [ ] 주휴수당 계산기: 2027년 최저임금 공식 고시값 확인 후 작성, 주 15시간 미만 안내
 - [ ] 개인정보처리방침·소개·문의 페이지 (애드센스 심사 기본 요건)
