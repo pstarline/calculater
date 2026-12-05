@@ -44,6 +44,44 @@ test('잘못된 입력', () => {
   assert.equal(parseDate('2026-02-30'), null);
 });
 
-test('말일 처리', () => {
+test('말일 처리 (윤년 2월 포함)', () => {
   assert.equal(addMonths(parseDate('2026-05-31'), -3).toISOString().slice(0, 10), '2026-02-28');
+  assert.equal(addMonths(parseDate('2024-05-31'), -3).toISOString().slice(0, 10), '2024-02-29');
+});
+
+test('잘못된 날짜는 null', () => {
+  assert.equal(parseDate('2026-13-05'), null);
+  assert.equal(parseDate('2026-00-05'), null);
+  assert.equal(parseDate('0050-01-01'), null);
+  assert.equal(parseDate('2026-12-5'), null);
+});
+
+test('같은 날 입사·퇴직은 오류', () => {
+  assert.ok(calcSeverance({ start: '2026-01-01', end: '2026-01-01' }).error);
+});
+
+test('2/29 입사자는 다음 해 3/1부터 1년 이상', () => {
+  assert.equal(calcSeverance({ start: '2024-02-29', end: '2025-02-28', wages: [1, 1, 1] }).eligible, false);
+  assert.equal(calcSeverance({ start: '2024-02-29', end: '2025-03-01', wages: [1, 1, 1] }).eligible, true);
+});
+
+test('윤일을 낀 365일 근무는 1년 미만 (달력 기준)', () => {
+  // 2023-03-01 ~ 2024-02-28 근무(퇴직일 02-29): 재직 365일이지만 달력상 하루 모자람
+  const r = calcSeverance({ start: '2023-03-01', end: '2024-02-29', wages: [1, 1, 1] });
+  assert.equal(r.serviceDays, 365);
+  assert.equal(r.eligible, false);
+});
+
+test('너무 큰 금액은 오류', () => {
+  assert.ok(calcSeverance({ start: '2020-01-01', end: '2026-01-01', wages: [1e13, 1, 1] }).error);
+  assert.ok(calcSeverance({ start: '2020-01-01', end: '2026-01-01', wages: [Infinity, 1, 1] }).error);
+});
+
+test('통상임금 = 평균임금이면 평균임금 사용', () => {
+  const r = calcSeverance({ start: '2020-01-01', end: '2026-01-01', wages: [900_000, 900_000, 900_000], ordinaryDaily: 2_700_000 / 92 });
+  assert.equal(r.usedOrdinary, false);
+});
+
+test('산정기간 마지막 날 = 마지막 근무일', () => {
+  assert.equal(calcSeverance({ start: '2020-01-01', end: '2026-03-01', wages: [1, 1, 1] }).periodEnd, '2026-02-28');
 });

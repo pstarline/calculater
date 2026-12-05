@@ -6,8 +6,14 @@ const CHECKED = '2026-12-05'; // 법령·출처 확인일
 const won = (v: number) => Math.floor(v).toLocaleString('ko-KR') + '원';
 
 // 페이지 본문의 예시는 실제 계산 함수로 빌드 시점에 계산 (손계산 오류 방지)
-const ex: any = calcSeverance({ start: '2023-12-01', end: '2026-12-01', wages: [3_000_000, 3_000_000, 3_000_000] });
-const ex2: any = calcSeverance({ start: '2023-12-01', end: '2026-12-01', wages: [3_000_000, 3_000_000, 3_000_000], annualBonus: 6_000_000, annualLeavePay: 1_000_000 });
+// 예시 계산이 실패하면 빌드를 멈춘다 (잘못된 숫자가 배포되지 않도록)
+function must<T>(r: T | { error: string }): T {
+  if (r && typeof r === 'object' && 'error' in r && r.error) throw new Error(String(r.error));
+  return r as T;
+}
+type Ok = Exclude<ReturnType<typeof calcSeverance>, { error: string }>;
+const ex = must<Ok>(calcSeverance({ start: '2023-12-01', end: '2026-12-01', wages: [3_000_000, 3_000_000, 3_000_000] }));
+const ex2 = must<Ok>(calcSeverance({ start: '2023-12-01', end: '2026-12-01', wages: [3_000_000, 3_000_000, 3_000_000], annualBonus: 6_000_000, annualLeavePay: 1_000_000 }));
 
 const faqs = [
   { q: '1년 미만 근무하면 퇴직금을 못 받나요?', a: '네. 근로자퇴직급여 보장법 제4조제1항 단서에 따라 계속근로기간이 1년 미만인 근로자에게는 법정 퇴직금 지급 의무가 없습니다. 하루라도 모자라면 대상이 아니므로 입사일과 퇴직일을 정확히 확인하세요. 다만 회사 규정이나 근로계약으로 따로 정했다면 받을 수 있습니다.' },
@@ -43,37 +49,40 @@ const jsonLd = [
             </div>
 
             <label>최근 3개월 월급 (세전, 기본급+수당)
-              <span class="money"><input type="text" inputmode="numeric" id="w1" value="3,000,000" autocomplete="off" /><b>원</b></span>
+              <span class="money"><input type="text" inputmode="numeric" maxlength="20" id="w1" value="3,000,000" autocomplete="off" /><b>원</b></span>
             </label>
             <details id="monthly">
               <summary>달마다 월급이 달랐다면</summary>
               <p class="hint">퇴직일 직전 3개월 동안 받은 금액을 각각 넣으세요. 비워 두면 위 월급과 같다고 봅니다.</p>
               <div class="row2">
-                <label>둘째 달<span class="money"><input type="text" inputmode="numeric" id="w2" autocomplete="off" /><b>원</b></span></label>
-                <label>셋째 달<span class="money"><input type="text" inputmode="numeric" id="w3" autocomplete="off" /><b>원</b></span></label>
+                <label>둘째 달<span class="money"><input type="text" inputmode="numeric" maxlength="20" id="w2" autocomplete="off" /><b>원</b></span></label>
+                <label>셋째 달<span class="money"><input type="text" inputmode="numeric" maxlength="20" id="w3" autocomplete="off" /><b>원</b></span></label>
               </div>
             </details>
 
             <div class="row2">
               <label>연간 상여금 <small>최근 12개월 합계</small>
-                <span class="money"><input type="text" inputmode="numeric" id="bonus" placeholder="0" autocomplete="off" /><b>원</b></span>
+                <span class="money"><input type="text" inputmode="numeric" maxlength="20" id="bonus" placeholder="0" autocomplete="off" /><b>원</b></span>
               </label>
               <label>연차수당 <small>최근 12개월 합계</small>
-                <span class="money"><input type="text" inputmode="numeric" id="leave" placeholder="0" autocomplete="off" /><b>원</b></span>
+                <span class="money"><input type="text" inputmode="numeric" maxlength="20" id="leave" placeholder="0" autocomplete="off" /><b>원</b></span>
               </label>
             </div>
 
             <label>1일 통상임금 <small>모르면 비워 두세요</small>
-              <span class="money"><input type="text" inputmode="numeric" id="ordinary" placeholder="0" autocomplete="off" /><b>원</b></span>
+              <span class="money"><input type="text" inputmode="numeric" maxlength="20" id="ordinary" placeholder="0" autocomplete="off" /><b>원</b></span>
             </label>
 
             <label class="check"><input type="checkbox" id="under15h" /> 4주 평균 주 15시간 미만으로 일했어요</label>
+            <p class="saved">입력값은 이 기기 브라우저에만 저장되고 서버로 보내지 않아요. <button type="button" id="clear-inputs">입력 지우기</button></p>
           </form>
 
-          <aside class="result" id="result" aria-live="polite">
+          <aside class="result" id="result">
             <p class="r-label">예상 퇴직금 (세전)</p>
-            <p class="r-amount num" id="amount">-</p>
-            <p class="r-note" id="note"></p>
+            <div aria-live="polite" aria-atomic="true">
+              <p class="r-amount num" id="amount">-</p>
+              <p class="r-note" id="note"></p>
+            </div>
             <table class="steps"><tbody id="steps"></tbody></table>
             <p class="small">세금(퇴직소득세)을 빼기 전 금액입니다. 원 단위 미만은 버립니다.</p>
           </aside>
@@ -120,6 +129,7 @@ const jsonLd = [
           <li>계속근로기간이 <strong>1년 미만</strong>인 근로자</li>
           <li>4주간을 평균하여 1주간의 소정근로시간이 <strong>15시간 미만</strong>인 근로자</li>
         </ul>
+        <p>이 계산기는 1년을 날짜 수(365일)가 아니라 달력으로 셉니다. 입사일의 1년 뒤 같은 날 이후가 퇴직일이면 1년 이상으로 봅니다(예: 2025-03-02 입사 → 퇴직일 2026-03-02부터). 2월 29일에 입사했다면 다음 해 3월 1일부터입니다. 윤일이 끼면 재직일수가 365일이어도 1년 미만일 수 있습니다.</p>
       </div>
     </section>
 
@@ -205,96 +215,94 @@ const jsonLd = [
   .faq summary { color: var(--ink); padding: 8px 0; }
   .faq p { margin: 0 0 16px; }
   .src a { word-break: break-all; }
+  .saved { margin: 0; font-size: 13px; color: var(--soft); }
+  .saved button { font: inherit; color: var(--brown); background: none; border: 0; padding: 12px 4px; text-decoration: underline; cursor: pointer; }
 </style>
 
 <script>
   import { calcSeverance } from '../../lib/severance.js';
+  import { byId, parseMoney, fmtWon, bindMoneyInput, renderRows, bindResultBar, store, isDateStr, isMoneyStr } from '../../lib/ui';
 
-  const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
-  const moneyIds = ['w1', 'w2', 'w3', 'bonus', 'leave', 'ordinary'];
   const KEY = 'severance-inputs';
-  const toNum = (s: string) => Number((s || '').replace(/[^\d]/g, '')) || 0;
-  const fmt = (v: number) => Math.floor(v).toLocaleString('ko-KR');
+  const dateIds = ['start', 'end'] as const;
+  const moneyIds = ['w1', 'w2', 'w3', 'bonus', 'leave', 'ordinary'] as const;
+  const input = (id: string) => byId<HTMLInputElement>(id);
   const short = (iso: string) => iso.slice(2).replaceAll('-', '.'); // 2026-09-01 → 26.09.01
+  const dec2 = (v: number) => v.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
 
-  // 이전 입력 복원 (없거나 막혀 있으면 기본 예시값 사용)
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved) {
-      for (const id of ['start', 'end', ...moneyIds]) if (typeof saved[id] === 'string') $(id).value = saved[id];
-      $('under15h').checked = !!saved.under15h;
-      if (saved.w2 || saved.w3) (document.getElementById('monthly') as HTMLDetailsElement).open = true;
-    }
-  } catch {}
+  const amount = byId('amount'), barAmount = byId('barAmount'), note = byId('note'), steps = byId('steps');
+
+  function restore() {
+    const saved = store.load(KEY);
+    if (!saved) return;
+    for (const id of dateIds) if (isDateStr(saved[id])) input(id).value = saved[id];
+    for (const id of moneyIds) if (isMoneyStr(saved[id])) input(id).value = saved[id];
+    input('under15h').checked = saved.under15h === true;
+    if (saved.w2 || saved.w3) byId<HTMLDetailsElement>('monthly').open = true;
+  }
+
+  function save() {
+    const data: Record<string, unknown> = { under15h: input('under15h').checked };
+    for (const id of [...dateIds, ...moneyIds]) data[id] = input(id).value;
+    store.save(KEY, data);
+  }
+
+  function readInputs() {
+    const w1 = parseMoney(input('w1').value);
+    // 둘째·셋째 달을 비워 두면 첫째 달과 같다고 봄
+    const month = (id: string) => (input(id).value ? parseMoney(input(id).value) : w1);
+    return {
+      start: input('start').value, end: input('end').value,
+      wages: [w1, month('w2'), month('w3')],
+      annualBonus: parseMoney(input('bonus').value),
+      annualLeavePay: parseMoney(input('leave').value),
+      ordinaryDaily: parseMoney(input('ordinary').value),
+      under15h: input('under15h').checked,
+    };
+  }
 
   function render() {
-    const w1 = toNum($('w1').value);
-    const w2raw = $('w2').value, w3raw = $('w3').value;
-    // 둘째·셋째 달을 비워 두면 첫째 달과 같다고 봄
-    const wages = [w1, w2raw ? toNum(w2raw) : w1, w3raw ? toNum(w3raw) : w1];
-    const r: any = calcSeverance({
-      start: $('start').value, end: $('end').value, wages,
-      annualBonus: toNum($('bonus').value), annualLeavePay: toNum($('leave').value),
-      ordinaryDaily: toNum($('ordinary').value), under15h: $('under15h').checked,
-    });
-    const amount = document.getElementById('amount')!, note = document.getElementById('note')!, steps = document.getElementById('steps')!;
-
-    if (r.error) {
-      amount.textContent = '-';
-      document.getElementById('barAmount')!.textContent = '-';
-      note.textContent = r.error; note.className = 'r-note warn';
+    save();
+    const r = calcSeverance(readInputs());
+    if ('error' in r && r.error) {
+      amount.textContent = barAmount.textContent = '-';
+      note.textContent = r.error;
+      note.className = 'r-note warn';
       steps.replaceChildren();
       return;
     }
-    amount.textContent = fmt(r.severance) + '원';
-    document.getElementById('barAmount')!.textContent = amount.textContent;
-    if (r.eligible) {
-      note.textContent = `재직 ${fmt(r.serviceDays)}일, 약 ${(r.serviceDays / 365).toFixed(1)}년 근무 기준이에요.`;
-      note.className = 'r-note';
-    } else {
-      note.textContent = r.reasons.join(' ') + ' 법정 퇴직금 대상이 아닐 수 있어요. 금액은 참고용입니다.';
-      note.className = 'r-note warn';
-    }
-    const end = new Date($('end').value + 'T00:00:00Z');
-    const lastDay = new Date(end.getTime() - 86400000).toISOString().slice(0, 10);
+    const ok = r as Exclude<typeof r, { error: string }>;
+    amount.textContent = barAmount.textContent = fmtWon(ok.severance) + '원';
+    note.className = ok.eligible ? 'r-note' : 'r-note warn';
+    note.textContent = ok.eligible
+      ? `재직 ${fmtWon(ok.serviceDays)}일, 약 ${(ok.serviceDays / 365).toFixed(1)}년 근무 기준이에요.`
+      : ok.reasons.join(' ') + ' 법정 퇴직금 대상이 아닐 수 있어요. 금액은 참고용입니다.';
+
     const rows: [string, string][] = [
-      ['재직일수', `${fmt(r.serviceDays)}일`],
-      ['평균임금 산정기간', `${short(r.periodStart)}~${short(lastDay)} (${r.periodDays}일)`],
-      ['3개월 월급 합계', `${fmt(r.wageSum)}원`],
+      ['재직일수', `${fmtWon(ok.serviceDays)}일`],
+      ['평균임금 산정기간', `${short(ok.periodStart)}~${short(ok.periodEnd)} (${ok.periodDays}일)`],
+      ['3개월 월급 합계', `${fmtWon(ok.wageSum)}원`],
     ];
-    if (r.bonusAdd) rows.push(['상여금 가산 (×3/12)', `${fmt(r.bonusAdd)}원`]);
-    if (r.leaveAdd) rows.push(['연차수당 가산 (×3/12)', `${fmt(r.leaveAdd)}원`]);
-    rows.push(['1일 평균임금', `${r.avgDaily.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}원`]);
-    if (r.usedOrdinary) rows.push(['1일 통상임금 적용', `${fmt(r.baseDaily)}원`]);
-    rows.push(['계산식', `${fmt(r.baseDaily)} × 30 × ${fmt(r.serviceDays)} ÷ 365`]);
-    steps.replaceChildren(...rows.map(([k, v]) => {
-      const tr = document.createElement('tr');
-      const th = document.createElement('th'); th.textContent = k;
-      const td = document.createElement('td'); td.textContent = v;
-      tr.append(th, td); return tr;
-    }));
-
-    try {
-      const data: Record<string, unknown> = { under15h: $('under15h').checked };
-      for (const id of ['start', 'end', ...moneyIds]) data[id] = $(id).value;
-      localStorage.setItem(KEY, JSON.stringify(data));
-    } catch {}
+    if (ok.bonusAdd) rows.push(['상여금 가산 (×3/12)', `${fmtWon(ok.bonusAdd)}원`]);
+    if (ok.leaveAdd) rows.push(['연차수당 가산 (×3/12)', `${fmtWon(ok.leaveAdd)}원`]);
+    rows.push(['1일 평균임금', `${dec2(ok.avgDaily)}원`]);
+    if (ok.usedOrdinary) rows.push(['1일 통상임금 적용', `${dec2(ok.baseDaily)}원`]);
+    // 결과와 같은 정밀도로 보여 줘야 사용자가 손으로 검산했을 때 숫자가 맞는다
+    rows.push(['계산식', `${dec2(ok.baseDaily)} × 30 × ${fmtWon(ok.serviceDays)} ÷ 365`]);
+    renderRows(steps, rows);
   }
 
-  // 금액 입력에 천 단위 쉼표 자동 표시
-  for (const id of moneyIds) {
-    $(id).addEventListener('input', (e) => {
-      const el = e.target as HTMLInputElement;
-      const n = toNum(el.value);
-      el.value = n ? n.toLocaleString('ko-KR') : '';
-    });
-  }
-  document.getElementById('f')!.addEventListener('input', render);
-  document.getElementById('f')!.addEventListener('submit', (e) => e.preventDefault());
+  restore();
+  for (const id of moneyIds) bindMoneyInput(input(id));
+  const form = byId<HTMLFormElement>('f');
+  form.addEventListener('input', render);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  byId('clear-inputs').addEventListener('click', () => {
+    store.clear(KEY);
+    form.reset();
+    byId<HTMLDetailsElement>('monthly').open = false;
+    render();
+  });
   render();
-
-  // 휴대폰: 결과 카드가 화면 밖에 있을 때만 하단 결과 바 표시
-  const bar = document.getElementById('bar')!;
-  const resultObserver = new IntersectionObserver(([e]) => { bar.hidden = e.isIntersecting; });
-  resultObserver.observe(document.getElementById('result')!);
+  bindResultBar(byId('bar'), byId('result'));
 </script>

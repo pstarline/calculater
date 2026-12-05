@@ -8,4 +8,6 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [sitemap()],
   build: { inlineStylesheets: 'always' },
+  // 페이지 스크립트가 작으므로 HTML에 넣어 요청 수를 줄인다 (첫 로딩 속도)
+  vite: { build: { assetsInlineLimit: 16384 } },
 });

@@ -3,11 +3,14 @@
 interface Props {
   title: string;
   description: string;
-  jsonLd?: object[];
+  jsonLd?: Record<string, unknown>[];
 }
 const { title, description, jsonLd = [] } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const siteName = '생활계산기';
+// JSON-LD를 <script> 안에 넣을 때 '</script>'로 빠져나가지 못하게 < 와 줄 구분 문자를 이스케이프
+const safeJson = (d: unknown) =>
+  JSON.stringify(d).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 ---
 <!doctype html>
 <html lang="ko">
@@ -25,7 +28,7 @@ const siteName = '생활계산기';
     <meta property="og:locale" content="ko_KR" />
     <meta name="theme-color" content="#13242e" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2313242e'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23fbfbf2' font-family='sans-serif' font-weight='800'%3E%E2%82%A9%3C/text%3E%3C/svg%3E" />
-    {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={safeJson(d)} />)}
   </head>
   <body>
     <header class="top">
