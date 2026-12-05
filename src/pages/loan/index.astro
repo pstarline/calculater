@@ -1,0 +1,404 @@
+---
+import Base from '../../layouts/Base.astro';
+import { calcLoan, calcPrepaymentFee } from '../../lib/loan.js';
+import '../../styles/calculator.css';
+
+const CHECKED = '2026-12-05'; // 출처 확인일
+const won = (v: number) => Math.round(v).toLocaleString('ko-KR') + '원';
+
+// 빌드 시점에 실제 함수로 예시 계산 (실패하면 빌드 중단)
+function must<T>(r: T | { error: string }): T {
+  if (r && typeof r === 'object' && 'error' in r && r.error) throw new Error(String(r.error));
+  return r as T;
+}
+type Loan = Exclude<ReturnType<typeof calcLoan>, { error: string }>;
+type Fee = Exclude<ReturnType<typeof calcPrepaymentFee>, { error: string }>;
+const exBase = { principal: 100_000_000, annualRate: 4.5, months: 360 };
+const exEq = must<Loan>(calcLoan({ ...exBase, method: 'equal-payment' }));
+const exEp = must<Loan>(calcLoan({ ...exBase, method: 'equal-principal' }));
+const exBu = must<Loan>(calcLoan({ ...exBase, method: 'bullet' }));
+const exFee = must<Fee>(calcPrepaymentFee({ amount: 50_000_000, feeRate: 0.6, loanMonths: 360, elapsedMonths: 12 }));
+
+const faqs = [
+  { q: '원리금균등과 원금균등 중 어떤 게 유리한가요?', a: `총이자는 원금균등이 더 적습니다. 1억 원을 연 4.5%로 30년 빌리면 원금균등의 총이자가 원리금균등보다 약 ${Math.round((exEq.totalInterest - exEp.totalInterest) / 10000).toLocaleString('ko-KR')}만 원 적습니다. 대신 원금균등은 처음 몇 년의 월 상환액이 커서, 매달 같은 금액을 내고 싶다면 원리금균등이 편합니다.` },
+  { q: '만기일시상환은 언제 쓰나요?', a: '매달 이자만 내고 원금은 만기에 한 번에 갚는 방식입니다. 월 부담은 가장 작지만 원금이 줄지 않아 총이자는 가장 많습니다. 주로 신용대출이나 전세자금대출처럼 기간이 짧은 대출에서 씁니다.' },
+  { q: '거치기간이 뭔가요?', a: '원금은 갚지 않고 이자만 내는 기간입니다. 거치기간이 끝나면 남은 기간 동안 원금을 나눠 갚기 때문에 그때부터 월 상환액이 커지고, 원금이 늦게 줄어드는 만큼 총이자도 늘어납니다.' },
+  { q: '중도상환수수료는 언제 면제되나요?', a: '대출일로부터 3년이 지나면 중도상환수수료를 받을 수 없습니다(금융소비자보호법 제20조). 또 2025년 1월 13일 이후 새로 맺은 대출은 은행이 실제 드는 비용 범위 안에서만 수수료를 받도록 바뀌어 수수료율이 낮아졌습니다(금융위원회).' },
+  { q: '은행 앱에서 본 금액과 조금 다른 이유는?', a: '이 계산기는 매달 이자를 남은 원금 × 연이율 ÷ 12로 계산합니다. 은행은 실제 날짜 수로 이자를 계산하는 경우가 많아 달마다 몇 원에서 몇십 원 차이가 날 수 있습니다. 정확한 금액은 대출 약정서나 은행 상환 스케줄을 확인하세요.' },
+  { q: '변동금리 대출도 계산할 수 있나요?', a: '이 계산기는 입력한 금리가 대출 기간 내내 그대로라고 가정합니다. 변동금리라면 금리가 바뀔 때마다 다시 계산해 보세요.' },
+];
+
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'WebApplication', name: '대출이자 계산기', applicationCategory: 'FinanceApplication', operatingSystem: 'Any', inLanguage: 'ko', offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' } },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base
+  title="대출이자 계산기 — 원리금균등·원금균등·만기일시, 중도상환수수료 | 생활계산기"
+  description="대출금, 금리, 기간만 넣으면 월 상환액과 총이자를 상환 방식별로 비교해 드립니다. 월별 상환 스케줄표, 거치기간, 중도상환수수료 계산까지 한 번에."
+  jsonLd={jsonLd}
+>
+  <main>
+    <section class="band calc">
+      <div class="wrap">
+        <h1>대출이자 계산기</h1>
+        <p class="lead">월 상환액과 총이자를 상환 방식별로 비교해요. 값을 바꾸면 결과가 바로 바뀝니다.</p>
+
+        <div class="grid">
+          <form id="f" class="panel" novalidate>
+            <label>대출금
+              <span class="money"><input type="text" inputmode="numeric" maxlength="20" id="principal" value="100,000,000" autocomplete="off" /><b>원</b></span>
+            </label>
+            <div class="row2">
+              <label>연 이자율
+                <span class="money"><input type="text" inputmode="decimal" maxlength="6" id="rate" value="4.5" autocomplete="off" /><b>%</b></span>
+              </label>
+              <label>대출 기간
+                <span class="term">
+                  <input type="text" inputmode="numeric" maxlength="3" id="term" value="30" autocomplete="off" aria-label="대출 기간 숫자" />
+                  <select id="unit" aria-label="기간 단위"><option value="y" selected>년</option><option value="m">개월</option></select>
+                </span>
+              </label>
+            </div>
+            <fieldset class="seg">
+              <legend>상환 방식</legend>
+              <label><input type="radio" name="method" value="equal-payment" checked /><span>원리금균등</span></label>
+              <label><input type="radio" name="method" value="equal-principal" /><span>원금균등</span></label>
+              <label><input type="radio" name="method" value="bullet" /><span>만기일시</span></label>
+            </fieldset>
+            <details id="graceBox">
+              <summary>거치기간이 있다면</summary>
+              <label>거치기간 <small>이자만 내는 기간 (개월)</small>
+                <span class="money"><input type="text" inputmode="numeric" maxlength="3" id="grace" placeholder="0" autocomplete="off" /><b>개월</b></span>
+              </label>
+            </details>
+            <p class="saved">입력값은 이 기기 브라우저에만 저장돼요. <button type="button" id="clear-inputs">입력 지우기</button></p>
+          </form>
+
+          <aside class="result" id="result">
+            <p class="r-label" id="amountLabel">매달 상환액</p>
+            <div aria-live="polite" aria-atomic="true">
+              <p class="r-amount num" id="amount">-</p>
+              <p class="r-note" id="note"></p>
+            </div>
+            <table class="steps"><tbody id="steps"></tbody></table>
+            <h2 class="cmp-title">상환 방식별 총이자</h2>
+            <div class="cmp" id="cmp"></div>
+            <p class="small">월 이자 = 남은 원금 × 연이율 ÷ 12, 원 미만 반올림. 은행 계산과 몇십 원 다를 수 있어요.</p>
+          </aside>
+        </div>
+        <a href="#result" class="bar" id="bar" hidden><span id="barLabel">매달 상환액</span><strong class="num" id="barAmount">-</strong></a>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>월별 상환 스케줄</h2>
+        <div class="scroll">
+          <table class="sched">
+            <thead><tr><th>회차</th><th>상환액</th><th>원금</th><th>이자</th><th>남은 원금</th></tr></thead>
+            <tbody id="sched"></tbody>
+          </table>
+        </div>
+        <button type="button" class="link-btn" id="more" hidden>전체 회차 보기</button>
+      </div>
+    </section>
+
+    <section class="band alt">
+      <div class="wrap">
+        <h2>중도상환수수료 계산</h2>
+        <p class="lead">위에서 입력한 대출 기간을 기준으로 계산해요. 수수료율은 대출 약정서나 은행 공시에서 확인하세요.</p>
+        <div class="grid">
+          <form id="feeForm" class="panel" novalidate>
+            <label>미리 갚을 금액
+              <span class="money"><input type="text" inputmode="numeric" maxlength="20" id="feeAmount" value="50,000,000" autocomplete="off" /><b>원</b></span>
+            </label>
+            <div class="row2">
+              <label>수수료율 <small>예시값, 내 대출로 바꾸세요</small>
+                <span class="money"><input type="text" inputmode="decimal" maxlength="5" id="feeRate" value="0.6" autocomplete="off" /><b>%</b></span>
+              </label>
+              <label>대출받은 지 <small>지난 기간</small>
+                <span class="money"><input type="text" inputmode="numeric" maxlength="3" id="elapsed" value="12" autocomplete="off" /><b>개월</b></span>
+              </label>
+            </div>
+          </form>
+          <div class="result fee-result" aria-live="polite" aria-atomic="true">
+            <p class="r-label">예상 중도상환수수료</p>
+            <p class="r-amount num" id="fee">-</p>
+            <p class="r-note" id="feeNote"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap prose">
+        <h2>계산 공식</h2>
+        <div class="formula">
+          <p><strong>원리금균등</strong> 매달 상환액 = 대출금 × r × (1+r)<sup>n</sup> ÷ ((1+r)<sup>n</sup> − 1)</p>
+          <p><strong>원금균등</strong> 매달 원금 = 대출금 ÷ n, 이자 = 남은 원금 × r</p>
+          <p><strong>만기일시</strong> 매달 이자 = 대출금 × r, 마지막 달에 원금 전액</p>
+          <p><strong>중도상환수수료</strong> = 갚는 금액 × 수수료율 × (남은 기간 ÷ 대출 기간)</p>
+        </div>
+        <ul>
+          <li>r은 월 이율(연이율 ÷ 12), n은 원금을 갚는 개월 수(거치기간 제외)입니다.</li>
+          <li>매달 금액은 원 단위로 반올림하고, 마지막 회차에서 끝수를 정리해 남은 원금을 0원으로 맞춥니다.</li>
+          <li>중도상환수수료의 대출 기간이 3년을 넘으면 3년으로 보고 계산합니다. 3년이 지나면 0원입니다. 이 계산기는 개월 단위로 계산하지만 은행은 날짜 단위로 계산합니다.</li>
+        </ul>
+
+        <h2>쉽게 이해하기</h2>
+        <p>대출 이자는 "남아 있는 원금"에 붙습니다. 그래서 원금을 빨리 줄이는 방식일수록 총이자가 적습니다. 원금균등은 처음부터 원금을 많이 갚아 이자가 가장 적고, 만기일시는 끝까지 원금이 그대로라 이자가 가장 많습니다. 원리금균등은 그 중간이면서 매달 내는 돈이 같아 계획 세우기가 쉽습니다.</p>
+
+        <h2>계산 예시: 1억 원, 연 4.5%, 30년</h2>
+        <div class="scroll">
+          <table class="sched ex">
+            <thead><tr><th>상환 방식</th><th>첫 달 상환액</th><th>총이자</th></tr></thead>
+            <tbody>
+              <tr><td>원리금균등</td><td>{won(exEq.firstPayment)}</td><td>{won(exEq.totalInterest)}</td></tr>
+              <tr><td>원금균등</td><td>{won(exEp.firstPayment)}</td><td>{won(exEp.totalInterest)}</td></tr>
+              <tr><td>만기일시</td><td>{won(exBu.firstPayment)}</td><td>{won(exBu.totalInterest)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>같은 조건에서 1년 뒤 5천만 원을 미리 갚고 수수료율이 0.6%라면, 3년 중 남은 {exFee.remainingMonths}개월만큼 비례해 중도상환수수료는 <strong class="num">{won(exFee.fee)}</strong>입니다.</p>
+      </div>
+    </section>
+
+    <section class="band alt">
+      <div class="wrap prose">
+        <h2>자주 묻는 질문</h2>
+        {faqs.map((f) => (
+          <details class="faq">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap prose">
+        <h2>출처와 기준일</h2>
+        <p>아래 자료를 <strong>{CHECKED}</strong>에 확인했습니다.</p>
+        <ul class="src">
+          <li>금융위원회, 중도상환수수료 개편: 3년 이내 상환 시에만 부과 가능(금융소비자보호법 제20조제1항제4호나목), 2025. 1. 13.부터 실비용 범위 내 부과 — <a href="https://www.fsc.go.kr/edu/news/83839" rel="noopener">fsc.go.kr</a></li>
+          <li>우리은행, 중도상환수수료 계산 방법(잔존기간 ÷ 대출기간, 3년 초과 시 3년째 되는 날을 만기로 간주) — <a href="https://spot.wooribank.com/pot/Dream?withyou=POLON0018" rel="noopener">wooribank.com</a></li>
+          <li>원리금균등 상환액 공식: 일반 연금 현가 공식(금융 수학 표준식)</li>
+        </ul>
+        <p class="small">이 계산기는 참고용이며 실제 상환액은 금융회사의 이자 계산 방식, 금리 변동, 상환일에 따라 달라질 수 있습니다.</p>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .term { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 6px; }
+  .term input { text-align: right; font-variant-numeric: tabular-nums; }
+  .cmp-title { font-size: 15px; margin: 20px 0 8px; color: var(--soft); font-weight: 600; }
+  .cmp { display: grid; gap: 8px; }
+  .cmp :global(.cmp-row) { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; align-items: center; font-size: 14px; }
+  .cmp :global(.cmp-track) { position: relative; height: 28px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+  .cmp :global(.cmp-fill) { position: absolute; inset: 0 auto 0 0; background: var(--sea); border-radius: 6px; }
+  .cmp :global(.cmp-row.on .cmp-fill) { background: var(--accent); }
+  .cmp :global(.cmp-val) { position: relative; z-index: 1; display: block; padding: 0 8px; line-height: 28px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cmp :global(.cmp-row.on .cmp-val) { font-weight: 700; }
+  .scroll { overflow-x: auto; }
+  .sched { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 460px; }
+  .sched th, .sched td, .sched :global(td) { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sched th { color: var(--soft); font-weight: 600; background: var(--card); }
+  .sched th:first-child, .sched :global(td:first-child) { text-align: left; }
+  .ex { min-width: 0; }
+  .fee-result { position: static; }
+  @media (max-width: 600px) {
+    .sched { font-size: 12.5px; min-width: 0; letter-spacing: -0.02em; }
+    .sched th, .sched :global(td) { padding: 7px 3px; }
+  }
+</style>
+
+<script>
+  import { calcLoan, calcPrepaymentFee, METHODS } from '../../lib/loan.js';
+  import { byId, parseMoney, fmtWon, bindMoneyInput, renderRows, bindResultBar, store, isMoneyStr } from '../../lib/ui';
+
+  type Method = (typeof METHODS)[number];
+  const KEY = 'loan-inputs';
+  const NAMES: Record<Method, string> = { 'equal-payment': '원리금균등', 'equal-principal': '원금균등', bullet: '만기일시' };
+  const PREVIEW_ROWS = 12;
+  const input = (id: string) => byId<HTMLInputElement>(id);
+  const unit = byId<HTMLSelectElement>('unit');
+  const parseRate = (s: string) => {
+    const v = parseFloat((s || '').replace(/[^\d.]/g, ''));
+    return Number.isFinite(v) ? v : NaN;
+  };
+  const textIds = ['principal', 'rate', 'term', 'grace', 'feeAmount', 'feeRate', 'elapsed'] as const;
+  const method = (): Method => (document.querySelector<HTMLInputElement>('input[name=method]:checked')?.value as Method) || 'equal-payment';
+  const months = () => {
+    const t = parseMoney(input('term').value);
+    return unit.value === 'y' ? t * 12 : t;
+  };
+  const isRateStr = (v: unknown): v is string => typeof v === 'string' && /^[\d.]{0,6}$/.test(v);
+
+  let showAll = false;
+
+  function restore() {
+    const s = store.load(KEY);
+    if (!s) return;
+    for (const id of textIds) {
+      const v = s[id];
+      if (isMoneyStr(v) || isRateStr(v)) input(id).value = v;
+    }
+    if (s.unit === 'y' || s.unit === 'm') unit.value = s.unit;
+    if (typeof s.method === 'string' && (METHODS as readonly string[]).includes(s.method)) {
+      const radio = document.querySelector<HTMLInputElement>(`input[name=method][value="${s.method}"]`);
+      if (radio) radio.checked = true;
+    }
+    if (input('grace').value && input('grace').value !== '0') byId<HTMLDetailsElement>('graceBox').open = true;
+  }
+
+  function save() {
+    const data: Record<string, unknown> = { unit: unit.value, method: method() };
+    for (const id of textIds) data[id] = input(id).value;
+    store.save(KEY, data);
+  }
+
+  function loanInput(m: Method) {
+    return {
+      principal: parseMoney(input('principal').value),
+      annualRate: parseRate(input('rate').value),
+      months: months(),
+      graceMonths: parseMoney(input('grace').value),
+      method: m,
+    };
+  }
+
+  type Row = { n: number; payment: number; principal: number; interest: number; balance: number };
+
+  function renderSchedule(schedule: Row[]) {
+    const rows = showAll ? schedule : schedule.slice(0, PREVIEW_ROWS);
+    byId('sched').replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      for (const v of [`${r.n}회`, fmtWon(r.payment), fmtWon(r.principal), fmtWon(r.interest), fmtWon(r.balance)]) {
+        const td = document.createElement('td');
+        td.textContent = v;
+        tr.append(td);
+      }
+      return tr;
+    }));
+    const more = byId<HTMLButtonElement>('more');
+    more.hidden = showAll || schedule.length <= PREVIEW_ROWS;
+    more.textContent = `전체 ${schedule.length}회차 보기`;
+  }
+
+  function renderCompare(current: Method) {
+    const totals = METHODS.map((m) => {
+      const r = calcLoan(loanInput(m));
+      return { m, v: 'error' in r && r.error ? NaN : (r as { totalInterest: number }).totalInterest };
+    });
+    const max = Math.max(...totals.map((t) => (Number.isFinite(t.v) ? t.v : 0)), 1);
+    byId('cmp').replaceChildren(...totals.map(({ m, v }) => {
+      const row = document.createElement('div');
+      row.className = 'cmp-row' + (m === current ? ' on' : '');
+      const name = document.createElement('span');
+      name.textContent = NAMES[m];
+      const track = document.createElement('span');
+      track.className = 'cmp-track';
+      const fill = document.createElement('span');
+      fill.className = 'cmp-fill';
+      fill.style.width = `${Number.isFinite(v) ? Math.max(2, (v / max) * 100) : 0}%`;
+      const val = document.createElement('span');
+      val.className = 'cmp-val';
+      val.textContent = Number.isFinite(v) ? fmtWon(v) + '원' : '-';
+      track.append(fill, val);
+      row.append(name, track);
+      return row;
+    }));
+  }
+
+  function renderLoan() {
+    const m = method();
+    const r = calcLoan(loanInput(m));
+    const amount = byId('amount'), note = byId('note');
+    if ('error' in r && r.error) {
+      amount.textContent = byId('barAmount').textContent = '-';
+      note.textContent = r.error;
+      note.className = 'r-note warn';
+      byId('steps').replaceChildren();
+      byId('sched').replaceChildren();
+      byId('cmp').replaceChildren();
+      byId('more').hidden = true;
+      return;
+    }
+    const ok = r as Exclude<typeof r, { error: string }>;
+    const grace = loanInput(m).graceMonths;
+    const label = m === 'bullet' ? '매달 이자' : m === 'equal-principal' ? '첫 달 상환액 (가장 많음)' : '매달 상환액';
+    byId('amountLabel').textContent = label + (grace && m !== 'bullet' ? ' (거치 후)' : '');
+    byId('barLabel').textContent = label;
+    amount.textContent = byId('barAmount').textContent = fmtWon(ok.firstPayment) + '원';
+    note.className = 'r-note';
+    note.textContent = `총이자 ${fmtWon(ok.totalInterest)}원, 총 ${fmtWon(ok.totalPayment)}원을 ${ok.schedule.length}개월 동안 갚아요.`;
+    const last = ok.schedule[ok.schedule.length - 1];
+    const rows: [string, string][] = [
+      ['대출금', `${fmtWon(ok.totalPayment - ok.totalInterest)}원`],
+      ['총이자', `${fmtWon(ok.totalInterest)}원`],
+      ['총상환액', `${fmtWon(ok.totalPayment)}원`],
+    ];
+    if (grace && m !== 'bullet') rows.push(['거치기간 매달 이자', `${fmtWon(ok.schedule[0].payment)}원`]);
+    if (m !== 'equal-payment' || grace) rows.push(['마지막 달 상환액', `${fmtWon(last.payment)}원`]);
+    renderRows(byId('steps'), rows);
+    renderSchedule(ok.schedule);
+    renderCompare(m);
+  }
+
+  function renderFee() {
+    const r = calcPrepaymentFee({
+      amount: parseMoney(input('feeAmount').value),
+      feeRate: parseRate(input('feeRate').value),
+      loanMonths: months(),
+      elapsedMonths: parseMoney(input('elapsed').value),
+    });
+    const fee = byId('fee'), note = byId('feeNote');
+    if ('error' in r && r.error) {
+      fee.textContent = '-';
+      note.textContent = r.error;
+      note.className = 'r-note warn';
+      return;
+    }
+    const ok = r as Exclude<typeof r, { error: string }>;
+    fee.textContent = fmtWon(ok.fee) + '원';
+    note.className = 'r-note';
+    note.textContent = ok.remainingMonths === 0
+      ? '대출받은 지 3년(또는 대출 기간)이 지나 수수료가 없어요.'
+      : `기준 기간 ${ok.baseMonths}개월 중 ${ok.remainingMonths}개월이 남아 수수료율의 ${Math.round((ok.remainingMonths / ok.baseMonths) * 100)}%만 적용돼요.`;
+  }
+
+  function renderAll() {
+    save();
+    renderLoan();
+    renderFee();
+  }
+
+  restore();
+  for (const id of ['principal', 'feeAmount']) bindMoneyInput(input(id));
+  for (const id of ['term', 'grace', 'elapsed']) {
+    input(id).addEventListener('input', (e) => {
+      const el = e.target as HTMLInputElement;
+      el.value = el.value.replace(/\D/g, '').slice(0, 3);
+    });
+  }
+  for (const formId of ['f', 'feeForm']) {
+    const form = byId<HTMLFormElement>(formId);
+    form.addEventListener('input', renderAll);
+    form.addEventListener('change', renderAll);
+    form.addEventListener('submit', (e) => e.preventDefault());
+  }
+  byId('more').addEventListener('click', () => { showAll = true; renderLoan(); });
+  byId('clear-inputs').addEventListener('click', () => {
+    store.clear(KEY);
+    byId<HTMLFormElement>('f').reset();
+    byId<HTMLFormElement>('feeForm').reset();
+    byId<HTMLDetailsElement>('graceBox').open = false;
+    showAll = false;
+    renderAll();
+  });
+  renderAll();
+  bindResultBar(byId('bar'), byId('result'));
+</script>

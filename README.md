@@ -16,6 +16,8 @@ tests/            계산 로직 테스트
 ```bash
 npm install      # 처음 한 번
 npm test         # 계산 로직 테스트
+npm run typecheck  # 타입 검사 (astro check)
+npm run test:coverage  # 테스트 커버리지
 npm run build    # dist/ 폴더에 사이트 생성
 npm run dev      # 내 컴퓨터에서 미리보기 (http://localhost:4321)
 ```
@@ -41,7 +43,7 @@ npm run dev      # 내 컴퓨터에서 미리보기 (http://localhost:4321)
 ### 1단계: 첫 버전 (~2027-01-13, 평일 저녁 짧게)
 - [x] 퇴직금 계산기 (공식 출처, 예시, FAQ 포함)
 - [ ] Cloudflare Pages 연결 (위 절차)
-- [ ] 대출이자 계산기: 원리금균등·원금균등·만기일시 + 상환 스케줄표 + 중도상환수수료
+- [x] 대출이자 계산기: 원리금균등·원금균등·만기일시 + 상환 스케줄표 + 중도상환수수료 ([TDD 기록](docs/tdd/loan-calculator.tdd.md))
 - [ ] 주휴수당 계산기: 2027년 최저임금 공식 고시값 확인 후 작성, 주 15시간 미만 안내
 - [ ] 개인정보처리방침·소개·문의 페이지 (애드센스 심사 기본 요건)
 
