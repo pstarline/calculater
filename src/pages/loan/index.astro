@@ -1,17 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { calcLoan } from '../../lib/loan.js';
 import '../../styles/calculator.css';
 
 const CHECKED = '2026-12-05'; // 출처 확인일
-
-// 예시 숫자는 실제 계산 함수로 빌드 때 계산. 실패하면 빌드를 멈춘다.
-function must<T>(r: T | { error: string }): T {
-  if (r && typeof r === 'object' && 'error' in r && r.error) throw new Error(String(r.error));
-  return r as T;
-}
-const won = (v: number) => Math.round(v).toLocaleString('ko-KR') + '원';
-const ex = must(calcLoan({ principal: 100_000_000, annualRate: 4.5, months: 360, method: 'equal-payment' }));
 
 const faqs = [
   { q: '원리금균등과 원금균등 중 어떤 게 유리한가요?', a: '총이자는 원금균등이 더 적습니다. 대신 원금균등은 처음 몇 년의 월 상환액이 커서, 매달 같은 금액을 내고 싶다면 원리금균등이 편합니다. 위 계산기의 상환 방식별 총이자 막대에서 내 조건으로 바로 비교할 수 있어요.' },
@@ -124,13 +115,6 @@ const jsonLd = [
             </div>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section class="band ex-band">
-      <div class="wrap prose">
-        <h2>계산 예시</h2>
-        <p>1억 원, 연 4.5%, 30년, 원리금균등<br />매달 <strong class="num">{won(ex.firstPayment)}</strong>, 총이자 <span class="num">{won(ex.totalInterest)}</span></p>
       </div>
     </section>
 

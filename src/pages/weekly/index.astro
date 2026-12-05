@@ -1,19 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { MIN_WAGE } from '../../lib/weekly.js';
-import { calcWeeklyPay } from '../../lib/weekly.js';
 import '../../styles/calculator.css';
 
 const CHECKED = '2026-12-05'; // 법령·출처 확인일
 const W = MIN_WAGE[2027];
-
-// 예시 숫자는 실제 계산 함수로 빌드 때 계산. 실패하면 빌드를 멈춘다.
-function must<T>(r: T | { error: string }): T {
-  if (r && typeof r === 'object' && 'error' in r && r.error) throw new Error(String(r.error));
-  return r as T;
-}
-const won = (v: number) => Math.round(v).toLocaleString('ko-KR') + '원';
-const ex = must(calcWeeklyPay({ weeklyHours: 20, hourlyWage: W, perfectAttendance: true }));
 
 const faqs = [
   { q: '주 15시간 미만이면 주휴수당이 없나요?', a: '네. 4주 동안을 평균한 1주 소정근로시간이 15시간 미만이면 주휴일 규정이 적용되지 않습니다(근로기준법 제18조제3항). 기준은 실제로 일한 시간이 아니라 근로계약서 등으로 약속한 소정근로시간입니다.' },
@@ -63,13 +54,6 @@ const jsonLd = [
           </aside>
         </div>
         <a href="#result" class="bar" id="bar" hidden><span>주휴수당</span><strong class="num" id="barAmount">-</strong></a>
-      </div>
-    </section>
-
-    <section class="band ex-band">
-      <div class="wrap prose">
-        <h2>계산 예시</h2>
-        <p>시급 {W.toLocaleString('ko-KR')}원, 주 20시간, 개근<br />주휴수당 <strong class="num">{won(ex.pay)}</strong> (한 달 약 {won(ex.monthly)})</p>
       </div>
     </section>
 

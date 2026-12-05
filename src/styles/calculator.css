@@ -75,10 +75,6 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 
 .alt { background: light-dark(#e6e9ec, #181d22); }
 /* 계산기 아래 보조 정보: 작게, 접어서 */
-.ex-band { padding-bottom: 0; }
-.ex-band h2 { font-size: 18px; margin-bottom: 4px; }
-.ex-band p { margin: 0; color: var(--soft); }
-.ex-band strong { color: var(--ink); }
 .info h2 { font-size: 18px; margin-bottom: 4px; }
 .info .faq summary { font-size: 15px; }
 .info .faq p { font-size: 15px; color: var(--soft); }
