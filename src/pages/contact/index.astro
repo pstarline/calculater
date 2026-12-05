@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+// shortcut: 문의 창구는 GitHub Issues(계정 필요), 전용 이메일을 만들면 여기만 바꾸면 됨
+const ISSUES = 'https://github.com/pstarline/calculater/issues';
+---
+<Base title="문의 | 생활계산기" description="계산 오류 제보, 법령 변경 알림, 개인정보 관련 문의 방법을 안내합니다.">
+  <main class="band">
+    <div class="wrap prose">
+      <h1>문의하기</h1>
+      <p class="lead">계산이 틀렸거나 법령·요율이 바뀐 것을 발견하셨다면 알려 주세요. 확인 후 고칩니다.</p>
+
+      <h2>문의 방법</h2>
+      <p><a href={ISSUES} rel="noopener">GitHub 이슈 페이지</a>에 글을 남겨 주세요(GitHub 계정 필요). 공개 게시판이므로 이름·연락처·급여 등 개인정보는 적지 마세요.</p>
+
+      <h2>제보할 때 적어 주시면 좋은 내용</h2>
+      <ul>
+        <li>어떤 계산기인지 (예: 퇴직금 계산기)</li>
+        <li>넣은 값과 나온 결과</li>
+        <li>맞다고 생각하는 결과와 그 근거 (법령 조문, 공공기관 안내 링크 등)</li>
+      </ul>
+
+      <h2>개별 상담은 어렵습니다</h2>
+      <p>이 사이트는 개인별 노무·법률·금융 상담을 하지 않습니다. 임금·퇴직금 상담은 고용노동부 고객상담센터(국번 없이 1350), 대출 관련 민원은 금융감독원(국번 없이 1332)을 이용하세요.</p>
+    </div>
+  </main>
+</Base>

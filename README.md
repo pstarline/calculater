@@ -46,7 +46,7 @@ npm run dev      # 내 컴퓨터에서 미리보기 (http://localhost:4321)
 - [x] Cloudflare 연결 (https://calculater.psh0069a.workers.dev)
 - [x] 대출이자 계산기: 원리금균등·원금균등·만기일시 + 상환 스케줄표 + 중도상환수수료 ([TDD 기록](docs/tdd/loan-calculator.tdd.md))
 - [x] 주휴수당 계산기: 2027년 최저임금 10,700원(고용노동부 2026-08-05 고시), 주 15시간 미만·개근 안내
-- [ ] 개인정보처리방침·소개·문의 페이지 (애드센스 심사 기본 요건)
+- [x] 개인정보처리방침·소개·문의 페이지 (문의는 GitHub Issues — 전용 이메일 만들면 `src/pages/contact/index.astro` 교체)
 
 ### 2단계: 검색 등록 (첫 버전 직후)
 - [ ] 도메인 구매 → Cloudflare Worker에 연결
