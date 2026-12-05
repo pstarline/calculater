@@ -225,10 +225,7 @@ const jsonLd = [
   const PREVIEW_ROWS = 12;
   const input = (id: string) => byId<HTMLInputElement>(id);
   const unit = byId<HTMLSelectElement>('unit');
-  const parseRate = (s: string) => {
-    const v = parseFloat((s || '').replace(/[^\d.]/g, ''));
-    return Number.isFinite(v) ? v : NaN;
-  };
+  const parseRate = (s: string) => parseFloat((s || '').replace(/[^\d.]/g, ''));
   const textIds = ['principal', 'rate', 'term', 'grace', 'feeAmount', 'feeRate', 'elapsed'] as const;
   const method = (): Method => (document.querySelector<HTMLInputElement>('input[name=method]:checked')?.value as Method) || 'equal-payment';
   const months = () => {

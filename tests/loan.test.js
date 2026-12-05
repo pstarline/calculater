@@ -106,3 +106,20 @@ test('중도상환수수료: 잘못된 입력은 오류', () => {
   assert.ok(calcPrepaymentFee({ ...base, loanMonths: 0 }).error);
   assert.ok(calcPrepaymentFee({ ...base, elapsedMonths: -1 }).error);
 });
+
+test('원리금균등: 고금리·장기·소액이어도 마지막 달에 원금이 몰리지 않음 (반올림 누적 방지)', () => {
+  // 예전 버그: 100만, 연 20%, 50년 → 매달 원금 0원, 마지막 달 1,016,667원
+  for (const [principal, annualRate] of [[1_000_000, 20], [10_000_000, 15], [10_000, 30]]) {
+    const r = ok(calcLoan({ principal, annualRate, months: 600, method: 'equal-payment' }));
+    const first = r.schedule[0].payment, last = r.schedule.at(-1).payment;
+    assert.ok(Math.abs(last - first) <= 2, `${principal}/${annualRate}%: 첫 달 ${first}, 마지막 달 ${last}`);
+    assert.equal(sum(r.schedule, 'principal'), principal);
+    for (const row of r.schedule) assert.ok(row.interest >= 0 && row.principal >= 0, `${row.n}회차 음수`);
+  }
+});
+
+test('원리금균등: 마지막 달 전까지 매달 상환액이 같음', () => {
+  const r = ok(calcLoan({ principal: 300_000_000, annualRate: 4.5, months: 480, method: 'equal-payment' }));
+  const pays = new Set(r.schedule.slice(0, -1).map((x) => x.payment));
+  assert.equal(pays.size, 1);
+});

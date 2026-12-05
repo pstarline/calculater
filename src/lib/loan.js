@@ -3,7 +3,8 @@
 // 계산 기준 (확인일 2026-12-05)
 // - 월 이자 = 남은 원금 × (연이율 ÷ 12). 은행은 실제 일수(일할)로 계산하는 경우가 많아
 //   몇 원~몇십 원 차이가 날 수 있음 → 페이지에 명시.
-// - 매달 이자·상환액은 원 미만 반올림, 마지막 회차에서 끝수를 정리해 잔액을 정확히 0으로 맞춘다.
+// - 남은 원금은 소수점까지 계산하고 표시 값만 원 단위로 반올림, 원리금균등은 정확한 월 상환액으로 원금을 줄이고 표시만 반올림.
+//   마지막 회차에서 끝수를 정리해 잔액을 정확히 0으로 맞춘다.
 // - 원리금균등 월 상환액 = P × r × (1+r)^n ÷ ((1+r)^n − 1)  (r = 월 이율, n = 상환 개월 수)
 // - 중도상환수수료 = 상환금액 × 수수료율 × 잔존기간 ÷ 대출기간,
 //   대출기간이 3년을 넘으면 대출일로부터 3년째 되는 날을 만기로 간주 (우리은행 안내)
@@ -58,7 +59,7 @@ export function calcLoan(p) {
   const grace = Number(p.graceMonths ?? 0);
 
   if (!(principal > 0) || principal > MAX_PRINCIPAL) return { error: '대출금을 1원 이상 1조 원 이하로 입력해 주세요.' };
-  if (!isInt(months) || months < 1 || months > MAX_MONTHS) return { error: '대출 기간은 1~600개월 사이 정수로 입력해 주세요.' };
+  if (!isInt(months) || months < 1 || months > MAX_MONTHS) return { error: '대출 기간은 1개월부터 최대 50년(600개월)까지 입력할 수 있어요.' };
   if (!(rate >= 0) || rate > 100) return { error: '연 이자율은 0~100% 사이로 입력해 주세요.' };
   if (!isInt(grace) || grace < 0 || grace >= months) return { error: '거치기간은 대출 기간보다 짧아야 해요.' };
   if (!(/** @type {readonly string[]} */ (METHODS)).includes(p.method)) return { error: '상환 방식을 선택해 주세요.' };
@@ -67,21 +68,30 @@ export function calcLoan(p) {
   const amortMonths = months - grace;
   /** @type {ScheduleRow[]} */
   const schedule = [];
-  let balance = principal;
 
-  const fixedPayment =
+  // 원 단위로 반올림하기 전 정확한 월 상환액. 반올림한 값으로 원금을 줄이면 0.5원 차이에도
+  // 이자가 붙어 고금리·장기 대출에서 마지막 달에 원금이 크게 몰린다.
+  const exactPayment =
     p.method !== 'equal-payment' ? 0
-    : r === 0 ? Math.round(principal / amortMonths)
-    : Math.round((principal * r * (1 + r) ** amortMonths) / ((1 + r) ** amortMonths - 1));
-  const fixedPrincipal = Math.floor(principal / amortMonths);
+    : r === 0 ? principal / amortMonths
+    : (principal * r * (1 + r) ** amortMonths) / ((1 + r) ** amortMonths - 1);
+  const fixedPayment = Math.round(exactPayment);
 
+  // 남은 원금은 소수점까지 그대로 들고 가고(exact), 표에 보일 값만 원 단위로 반올림한다(shown).
+  let exact = principal;
+  let shown = principal;
   for (let n = 1; n <= months; n++) {
-    const interest = Math.round(balance * r);
-    let pay = 0;
-    if (n === months) pay = balance; // 마지막 회차: 남은 원금 전부 (끝수 정리)
-    else if (n > grace && p.method === 'equal-payment') pay = Math.min(balance, Math.max(0, fixedPayment - interest));
-    else if (n > grace && p.method === 'equal-principal') pay = Math.min(balance, fixedPrincipal);
-    balance -= pay;
+    const interestExact = exact * r;
+    let paid = 0;
+    if (n === months) paid = exact; // 마지막 회차: 남은 원금 전부 (끝수 정리)
+    else if (n > grace && p.method === 'equal-payment') paid = Math.max(0, exactPayment - interestExact);
+    else if (n > grace && p.method === 'equal-principal') paid = principal / amortMonths;
+    exact = Math.max(0, exact - paid);
+    const balance = n === months ? 0 : Math.round(exact);
+    const pay = shown - balance;
+    // 원리금균등은 매달 같은 금액이 보이도록 이자를 상환액 − 원금으로 맞춘다 (반올림 차이 1원 이내)
+    const interest = n > grace && n < months && p.method === 'equal-payment' ? fixedPayment - pay : Math.round(interestExact);
+    shown = balance;
     schedule.push({ n, payment: pay + interest, principal: pay, interest, balance });
   }
 
