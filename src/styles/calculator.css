@@ -74,8 +74,12 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .small { font-size: 13px; color: var(--soft); margin: 12px 0 0; }
 
 .alt { background: light-dark(#e6e9ec, #181d22); }
-.formula { background: var(--card); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 10px; padding: 14px 18px; margin: 0 0 16px; font-variant-numeric: tabular-nums; }
-.formula p { margin: 6px 0; }
+/* 계산기 아래 보조 정보: 작게, 접어서 */
+.info h2 { font-size: 18px; margin-bottom: 4px; }
+.info .faq summary { font-size: 15px; }
+.info .faq p { font-size: 15px; color: var(--soft); }
+.src-box { margin-top: 20px; font-size: 14px; color: var(--soft); }
+.src-box summary { color: var(--soft); font-weight: 400; }
 .faq { border-bottom: 1px solid var(--line); }
 .faq summary { color: var(--ink); padding: 8px 0; }
 .faq p { margin: 0 0 16px; }
