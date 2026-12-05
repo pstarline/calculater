@@ -27,8 +27,11 @@ const calcs = [
 
 <style>
   .list { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
-  .list a, .list div { display: block; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-decoration: none; }
-  .list a:hover, .list a:focus-visible { border-color: var(--accent); }
+  .list a, .list div { display: block; height: 100%; padding: 20px; border: 1px solid var(--line); border-bottom-width: 5px; border-radius: 16px; background: var(--card); text-decoration: none; }
+  .list a:hover { border-color: var(--case); }
+  .list a:active { transform: translateY(3px); border-bottom-width: 2px; }
+  .list li { padding-bottom: 3px; }
+  @media (prefers-reduced-motion: reduce) { .list a:active { transform: none; } }
   .list strong { display: block; font-size: 18px; margin-bottom: 4px; }
   .list span { color: var(--soft); font-size: 15px; }
   .soon { opacity: .65; }

@@ -26,8 +26,8 @@ const safeJson = (d: unknown) =>
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="ko_KR" />
-    <meta name="theme-color" content="#13242e" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2313242e'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23fbfbf2' font-family='sans-serif' font-weight='800'%3E%E2%82%A9%3C/text%3E%3C/svg%3E" />
+    <meta name="theme-color" content="#2b3137" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b3137'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23c4cea8' font-family='sans-serif' font-weight='800'%3E%E2%82%A9%3C/text%3E%3C/svg%3E" />
     {jsonLd.map((d) => <script type="application/ld+json" set:html={safeJson(d)} />)}
   </head>
   <body>
@@ -38,7 +38,7 @@ const safeJson = (d: unknown) =>
     <slot />
     <footer class="foot">
       <p>이 사이트의 계산 결과는 참고용 추정치이며 법적 효력이 없습니다. 정확한 금액은 회사나 금융회사에 확인하고, 임금 문제는 고용노동부 고객상담센터(국번 없이 1350)에 물어보세요.</p>
-      <p class="links"><a href="/about/">소개</a> · <a href="/contact/">문의</a> · <a href="/privacy/"><strong>개인정보처리방침</strong></a></p>
+      <p class="links"><a href="/about/">소개</a><a href="/contact/">문의</a><a href="/privacy/"><strong>개인정보처리방침</strong></a></p>
       <p>© {new Date().getFullYear()} {siteName}</p>
     </footer>
   </body>
@@ -46,22 +46,27 @@ const safeJson = (d: unknown) =>
 
 <style is:global>
   /*
-    VOICE  차분하고 믿을 수 있는 생활 도구. 군더더기 없이 숫자가 주인공.
-    IDEA   측량 지도의 범례판: 입력은 지도 여백의 범례, 결과는 굵은 지명처럼 크게.
-    PICTURE 큰 결과 금액 + 계산 과정 표가 첫 화면에 보인다.
-    COLOUR 바탕 #fbfbf2, 잉크 #13242e, 바다 #bfe3ee, 강조 마젠타 #d6127e. 밤 #0d1c24.
-    TYPE   시스템 한글 폰트(다운로드 0바이트, 빠른 로딩). 큰 숫자는 tabular-nums.
+    IDEA   탁상 계산기: 입력은 키, 결과는 어두운 몸체 속 녹색 액정, 계산 과정은 영수증 테이프.
+    BOLD   액정 화면 한 곳만 눈에 띄게. 나머지는 플라스틱 회색으로 조용하게.
+    COLOUR 플라스틱 #e3e6e9, 몸체 #2b3137, 액정 #c4cea8 / 글자 #1f2b1b, 키 파랑 #2f5fd0, AC 빨강 #c62f26.
+    TYPE   시스템 한글 폰트(다운로드 0바이트). 금액은 tabular-nums, 영수증 테이프만 고정폭 글꼴.
   */
   :root {
     color-scheme: light dark;
-    --bg: light-dark(#fbfbf2, #0d1c24);
-    --ink: light-dark(#13242e, #e8efe9);
-    --soft: light-dark(#4a5d68, #9fb3bd);
-    --sea: light-dark(#bfe3ee, #173847);
-    --line: light-dark(#d9dccd, #26404d);
-    --card: light-dark(#ffffff, #12262f);
-    --accent: light-dark(#d6127e, #ff5fb0);
-    --brown: light-dark(#a8551b, #e0955e);
+    --bg: light-dark(#eef0f2, #14181c);
+    --ink: light-dark(#1d2329, #e7eaed);
+    --soft: light-dark(#56606a, #9aa5af);
+    --sea: light-dark(#dfe3e7, #1c2227);
+    --line: light-dark(#c3c9cf, #353d45);
+    --card: light-dark(#ffffff, #262d34);
+    --accent: light-dark(#2f5fd0, #86a8ff);
+    --brown: light-dark(#b3261e, #ff8f85);
+    --case: #2b3137;
+    --case-soft: #aab4bd;
+    --lcd: light-dark(#c4cea8, #b4c693);
+    --lcd-ink: #1f2b1b;
+    --key-blue: #2f5fd0;
+    --ac: #c62f26;
   }
   :root[data-theme='light'] { color-scheme: light; }
   :root[data-theme='dark'] { color-scheme: dark; }
@@ -73,10 +78,15 @@ const safeJson = (d: unknown) =>
   }
   a { color: inherit; }
   .top {
+    background: var(--card);
     display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between;
     padding: 6px max(5vw, 16px); border-bottom: 1px solid var(--line);
   }
-  .logo { font-weight: 800; font-size: 18px; text-decoration: none; padding: 10px 0; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; text-decoration: none; padding: 10px 0; }
+  .logo::before {
+    content: '='; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px;
+    background: var(--case); color: var(--lcd); font-size: 20px; line-height: 1; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .45);
+  }
   .top nav { display: flex; gap: 16px; }
   .top nav a { text-decoration: none; color: var(--soft); padding: 10px 0; }
   .band { padding: clamp(24px, 4vw, 56px) max(5vw, 16px); }
@@ -89,5 +99,6 @@ const safeJson = (d: unknown) =>
   .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .foot { padding: 32px max(5vw, 16px); border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
   .foot p { max-width: 70ch; margin: 0 0 8px; }
-  .foot .links a { display: inline-block; padding: 8px 0; }
+  .foot .links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  .foot .links a { padding: 8px 0; }
 </style>

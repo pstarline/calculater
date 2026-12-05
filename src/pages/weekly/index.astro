@@ -54,7 +54,7 @@ const jsonLd = [
 
           <aside class="result" id="result">
             <p class="r-label">이번 주 주휴수당</p>
-            <div aria-live="polite" aria-atomic="true">
+            <div class="lcd" aria-live="polite" aria-atomic="true">
               <p class="r-amount num" id="amount">-</p>
               <p class="r-note" id="note"></p>
             </div>
@@ -172,7 +172,7 @@ const jsonLd = [
     renderRows(steps, [
       ['주휴시간', `${Math.min(weeklyHours, 40)} ÷ 40 × 8 = ${hrs}시간`],
       ['주휴수당', ok.eligible ? `${hrs} × ${fmtWon(wage)} = ${fmtWon(ok.pay)}원` : '0원'],
-      ['한 달 환산 (× 365 ÷ 7 ÷ 12)', `${fmtWon(ok.monthly)}원`],
+      ['한 달 환산', `${fmtWon(ok.monthly)}원`],
     ]);
   }
 
