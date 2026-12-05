@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { calcSeverance } from '../../lib/severance.js';
+import '../../styles/calculator.css';
 
 const CHECKED = '2026-12-05'; // 법령·출처 확인일
 const won = (v: number) => Math.floor(v).toLocaleString('ko-KR') + '원';
@@ -163,61 +164,6 @@ const jsonLd = [
   </main>
 </Base>
 
-<style>
-  .calc { background: var(--sea); }
-  .grid { display: grid; gap: 20px; margin-top: 24px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
-  @media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-  .panel, .result { background: var(--card); border-radius: 14px; padding: clamp(16px, 3vw, 28px); box-shadow: 0 1px 0 var(--line), 0 8px 24px -16px rgba(19, 36, 46, .35); }
-  .panel { display: grid; gap: 16px; }
-  .row2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
-  label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
-  label small { font-weight: 400; color: var(--soft); font-size: 13px; }
-  input[type='date'], input[type='text'] {
-    font: inherit; font-size: 16px; width: 100%; min-height: 48px; padding: 10px 12px;
-    border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink);
-  }
-  input:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .money { position: relative; display: block; }
-  .money input { text-align: right; padding-right: 36px; font-variant-numeric: tabular-nums; }
-  .money b { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: 400; color: var(--soft); }
-  .check { display: flex; align-items: center; gap: 10px; font-weight: 400; min-height: 44px; }
-  .check input { width: 22px; height: 22px; accent-color: var(--accent); }
-  details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--brown); font-weight: 600; }
-  .hint { margin: 0 0 10px; color: var(--soft); font-size: 14px; }
-
-  .result { position: sticky; top: 16px; scroll-margin-top: 16px; }
-  .row2 > label { grid-template-rows: auto 1fr; }
-  .bar { display: none; }
-  @media (max-width: 760px) {
-    .result { position: static; }
-    .bar:not([hidden]) {
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; text-decoration: none;
-      padding: 12px max(5vw, 16px) calc(12px + env(safe-area-inset-bottom));
-      background: var(--ink); color: var(--bg); box-shadow: 0 -6px 20px -10px rgba(0,0,0,.4);
-    }
-    .bar strong { font-size: 22px; }
-  }
-  .r-label { margin: 0; color: var(--soft); font-weight: 600; }
-  .r-amount { margin: 4px 0 8px; font-size: clamp(36px, 7vw, 56px); line-height: 1.05; font-weight: 800; color: var(--accent); }
-  .r-note { margin: 0 0 14px; font-size: 15px; }
-  .r-note.warn { color: var(--brown); font-weight: 600; }
-  .steps { width: 100%; border-collapse: collapse; font-size: 15px; }
-  .steps :global(th), .steps :global(td) { padding: 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
-  .steps :global(th) { text-align: left; font-weight: 400; color: var(--soft); padding-right: 12px; }
-  .steps :global(td) { text-align: right; font-variant-numeric: tabular-nums; }
-  .small { font-size: 13px; color: var(--soft); margin: 12px 0 0; }
-
-  .alt { background: light-dark(#f2f2e6, #10222b); }
-  .formula { background: var(--card); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 18px; margin: 0 0 16px; }
-  .formula p { margin: 6px 0; }
-  .faq { border-bottom: 1px solid var(--line); }
-  .faq summary { color: var(--ink); padding: 8px 0; }
-  .faq p { margin: 0 0 16px; }
-  .src a { word-break: break-all; }
-  .saved { margin: 0; font-size: 13px; color: var(--soft); }
-  .saved button { font: inherit; color: var(--brown); background: none; border: 0; padding: 12px 4px; text-decoration: underline; cursor: pointer; }
-</style>
 
 <script>
   import { calcSeverance } from '../../lib/severance.js';
