@@ -1,0 +1,191 @@
+---
+import Base from '../../layouts/Base.astro';
+import { calcWeeklyPay, MIN_WAGE } from '../../lib/weekly.js';
+import '../../styles/calculator.css';
+
+const CHECKED = '2026-12-05'; // 법령·출처 확인일
+const won = (v: number) => Math.floor(v).toLocaleString('ko-KR') + '원';
+
+// 페이지 예시는 실제 계산 함수로 빌드 시점에 계산. 실패하면 빌드를 멈춘다.
+function must<T>(r: T | { error: string }): T {
+  if (r && typeof r === 'object' && 'error' in r && r.error) throw new Error(String(r.error));
+  return r as T;
+}
+type Ok = Exclude<ReturnType<typeof calcWeeklyPay>, { error: string }>;
+const W = MIN_WAGE[2027];
+const ex = [15, 20, 32, 40].map((h) => ({ h, r: must<Ok>(calcWeeklyPay({ weeklyHours: h, hourlyWage: W, perfectAttendance: true })) }));
+
+const faqs = [
+  { q: '주 15시간 미만이면 주휴수당이 없나요?', a: '네. 4주 동안을 평균한 1주 소정근로시간이 15시간 미만이면 주휴일 규정이 적용되지 않습니다(근로기준법 제18조제3항). 기준은 실제로 일한 시간이 아니라 근로계약서 등으로 약속한 소정근로시간입니다.' },
+  { q: '5인 미만 사업장도 주휴수당을 줘야 하나요?', a: '네. 주휴일(근로기준법 제55조제1항)은 상시 근로자 5인 미만 사업장에도 적용됩니다(고용노동부 1350 상담 답변).' },
+  { q: '하루 지각하거나 조퇴하면 주휴수당이 없어지나요?', a: '아니요. 개근은 정해진 근무일에 결근하지 않았다는 뜻이고, 지각·조퇴·휴가·휴일·휴업은 출근한 것으로 봅니다(고용노동부 1350 상담 답변). 정해진 근무일에 결근한 주에는 주휴수당이 생기지 않습니다.' },
+  { q: '대타로 한 주만 15시간을 넘게 일했어요.', a: '주휴수당은 약속한 소정근로시간을 기준으로 따집니다. 평소 계약이 주 15시간 미만이면 임시로 더 일한 주가 있어도 주휴수당 대상이 되지 않고, 더 일한 시간만큼 임금을 받습니다(고용노동부 빠른인터넷상담).' },
+  { q: '주 40시간보다 많이 일하면 주휴수당도 더 많나요?', a: '아니요. 소정근로시간은 법정근로시간(1주 40시간) 안에서 정하므로 주휴수당은 최대 8시간분입니다. 40시간을 넘는 시간은 연장근로로 따로 계산합니다.' },
+  { q: '마지막 주에 그만두면 주휴수당을 받나요?', a: '1주(7일) 동안 근로관계가 이어지고 그 주의 근무일을 개근했다면, 8일째 근무가 예정되어 있지 않아도 주휴수당이 생긴다는 것이 고용노동부 해석입니다(1350 상담 답변).' },
+];
+
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'WebApplication', name: '주휴수당 계산기', applicationCategory: 'FinanceApplication', operatingSystem: 'Any', inLanguage: 'ko', offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' } },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base
+  title="주휴수당 계산기 2027 — 최저임금 10,700원·주 15시간 기준 | 생활계산기"
+  description="시급과 1주 근무시간만 넣으면 주휴수당을 바로 계산합니다. 2027년 최저임금 10,700원, 주 15시간 미만·개근 조건, 5인 미만 사업장 적용까지 고용노동부 기준으로 안내합니다."
+  jsonLd={jsonLd}
+>
+  <main>
+    <section class="band calc">
+      <div class="wrap">
+        <h1>주휴수당 계산기</h1>
+        <p class="lead">고용노동부 공식(1주 근무시간 ÷ 40 × 8 × 시급)으로 계산해요. 값을 바꾸면 결과가 바로 바뀝니다.</p>
+
+        <div class="grid">
+          <form id="f" class="panel" novalidate>
+            <label>시급 <small>2027년 최저임금 {W.toLocaleString('ko-KR')}원</small>
+              <span class="money"><input type="text" inputmode="numeric" maxlength="12" id="wage" value={W.toLocaleString('ko-KR')} autocomplete="off" /><b>원</b></span>
+            </label>
+            <label>1주 근무시간 <small>계약서에 정한 시간</small>
+              <span class="money"><input type="text" inputmode="decimal" maxlength="5" id="hours" value="20" autocomplete="off" /><b>시간</b></span>
+            </label>
+            <label class="check"><input type="checkbox" id="attend" checked /> 이번 주 정해진 근무일에 결근하지 않았어요</label>
+            <p class="saved">입력값은 이 기기 브라우저에만 저장되고 서버로 보내지 않아요. <button type="button" id="clear-inputs">입력 지우기</button></p>
+          </form>
+
+          <aside class="result" id="result">
+            <p class="r-label">이번 주 주휴수당</p>
+            <div aria-live="polite" aria-atomic="true">
+              <p class="r-amount num" id="amount">-</p>
+              <p class="r-note" id="note"></p>
+            </div>
+            <table class="steps"><tbody id="steps"></tbody></table>
+            <p class="small">세금·4대보험을 빼기 전 금액입니다. 원 단위 미만은 버립니다.</p>
+          </aside>
+        </div>
+        <a href="#result" class="bar" id="bar" hidden><span>주휴수당</span><strong class="num" id="barAmount">-</strong></a>
+      </div>
+    </section>
+
+    <section class="band alt">
+      <div class="wrap prose">
+        <h2>주휴수당 계산 공식</h2>
+        <div class="formula">
+          <p><strong>주휴시간</strong> = 1주 소정근로시간 ÷ 40 × 8 (최대 8시간)</p>
+          <p><strong>주휴수당</strong> = 주휴시간 × 시급</p>
+        </div>
+        <ul>
+          <li>받을 수 있는 조건: 4주 평균 1주 소정근로시간 <strong>15시간 이상</strong> + 그 주 근무일 <strong>개근</strong></li>
+          <li>5인 미만 사업장도 똑같이 적용됩니다.</li>
+          <li>기준은 실제 일한 시간이 아니라 근로계약서에 정한 시간입니다.</li>
+        </ul>
+
+        <h2>쉽게 이해하기</h2>
+        <p>주휴수당은 "한 주를 다 채워 일하면 하루 쉬는 날에도 돈을 주는 것"입니다. 주 40시간(하루 8시간 × 5일) 일하면 8시간분을 더 받고, 그보다 적게 일하면 일한 시간에 비례해서 받습니다. 예를 들어 주 20시간이면 절반인 4시간분입니다.</p>
+
+        <h2>계산 예시 (2027년 최저임금 {W.toLocaleString('ko-KR')}원)</h2>
+        <table class="ex">
+          <thead><tr><th>1주 근무</th><th>주휴시간</th><th>주휴수당</th><th>한 달 약</th></tr></thead>
+          <tbody>
+            {ex.map(({ h, r }) => (
+              <tr><td>{h}시간</td><td class="num">{r.hours}시간</td><td class="num">{won(r.pay)}</td><td class="num">{won(r.monthly)}</td></tr>
+            ))}
+            <tr><td>14시간</td><td class="num">-</td><td class="num">0원</td><td class="num">0원</td></tr>
+          </tbody>
+        </table>
+        <p class="small">한 달 금액은 주휴수당 × 365 ÷ 7 ÷ 12(한 달 평균 약 4.35주)로 환산한 값입니다.</p>
+        <p>2026년 12월까지는 2026년 최저임금 {MIN_WAGE[2026].toLocaleString('ko-KR')}원이 적용됩니다. 2027년 1월 1일부터 {W.toLocaleString('ko-KR')}원입니다.</p>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap prose">
+        <h2>자주 묻는 질문</h2>
+        {faqs.map((f) => (
+          <details class="faq">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="band alt">
+      <div class="wrap prose">
+        <h2>출처와 기준일</h2>
+        <p>아래 자료를 <strong>{CHECKED}</strong>에 확인했습니다. 최저임금이 바뀌면 이 페이지도 고칩니다.</p>
+        <ul class="src">
+          <li>고용노동부 보도자료: 2027년도 적용 최저임금 시간급 10,700원 (2026. 8. 5.) — <a href="https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19744" rel="noopener">moel.go.kr</a></li>
+          <li>정책브리핑: 2027년 1월 1일부터 효력 발생 — <a href="https://www.korea.kr/news/policyNewsView.do?newsId=148969730" rel="noopener">korea.kr</a></li>
+          <li>고용노동부 빠른인터넷상담: 주휴수당 발생 조건, 1주 32시간 → 6.4시간 계산 예시 — <a href="https://www.moel.go.kr/minwon/fastcounsel/fastcounselView.do?inetDcssMngId=202207201029410171000" rel="noopener">moel.go.kr</a></li>
+          <li>고용노동부 빠른인터넷상담: 소정근로시간 15시간 미만 판단 기준 — <a href="https://www.moel.go.kr/minwon/fastcounsel/fastcounselView.do?inetDcssMngId=202207221016589061000" rel="noopener">moel.go.kr</a></li>
+          <li>고용노동부 1350 상담: 5인 미만 적용, 개근 의미, 법정근로시간 이내 소정근로시간 — <a href="https://1350.moel.go.kr/rtmview.do?id=1000059852" rel="noopener">1350.moel.go.kr</a></li>
+          <li>근로기준법 제18조제3항·제55조 — <a href="https://www.law.go.kr/법령/근로기준법" rel="noopener">국가법령정보센터</a></li>
+        </ul>
+        <p class="small">이 계산기는 참고용입니다. 주마다 근무시간이 다를 때의 4주 평균 계산, 월급제 근로자의 주휴 포함 여부는 반영하지 않습니다.</p>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .ex { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  .ex th, .ex td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+  .ex th:first-child, .ex td:first-child { text-align: left; }
+</style>
+
+<script>
+  import { calcWeeklyPay, MIN_WAGE } from '../../lib/weekly.js';
+  import { byId, parseMoney, fmtWon, bindMoneyInput, renderRows, bindResultBar, store, isMoneyStr } from '../../lib/ui';
+
+  const KEY = 'weekly-inputs';
+  const input = (id: string) => byId<HTMLInputElement>(id);
+  const amount = byId('amount'), barAmount = byId('barAmount'), note = byId('note'), steps = byId('steps');
+  const isHoursStr = (v: unknown): v is string => typeof v === 'string' && /^[\d.]{0,5}$/.test(v);
+
+  function restore() {
+    const s = store.load(KEY);
+    if (!s) return;
+    if (isMoneyStr(s.wage)) input('wage').value = s.wage;
+    if (isHoursStr(s.hours)) input('hours').value = s.hours;
+    if (typeof s.attend === 'boolean') input('attend').checked = s.attend;
+  }
+
+  function render() {
+    store.save(KEY, { wage: input('wage').value, hours: input('hours').value, attend: input('attend').checked });
+    const wage = parseMoney(input('wage').value);
+    const weeklyHours = parseFloat(input('hours').value.replace(/[^\d.]/g, ''));
+    const r = calcWeeklyPay({ weeklyHours, hourlyWage: wage, perfectAttendance: input('attend').checked });
+    if ('error' in r && r.error) {
+      amount.textContent = barAmount.textContent = '-';
+      note.textContent = r.error;
+      note.className = 'r-note warn';
+      steps.replaceChildren();
+      return;
+    }
+    const ok = r as Exclude<typeof r, { error: string }>;
+    amount.textContent = barAmount.textContent = fmtWon(ok.pay) + '원';
+    const low = wage < MIN_WAGE[2026] ? ` 시급이 2026년 최저임금(${fmtWon(MIN_WAGE[2026])}원)보다 낮아요.`
+      : wage < MIN_WAGE[2027] ? ` 2027년부터는 최저임금(${fmtWon(MIN_WAGE[2027])}원)보다 낮아져요.` : '';
+    note.className = ok.eligible && !low ? 'r-note' : 'r-note warn';
+    note.textContent = (ok.eligible ? `한 달이면 약 ${fmtWon(ok.monthly)}원이에요.` : ok.reasons.join(' ') + ' 주휴수당 대상이 아니에요.') + low;
+    const hrs = +ok.hours.toFixed(2);
+    renderRows(steps, [
+      ['주휴시간', `${Math.min(weeklyHours, 40)} ÷ 40 × 8 = ${hrs}시간`],
+      ['주휴수당', ok.eligible ? `${hrs} × ${fmtWon(wage)} = ${fmtWon(ok.pay)}원` : '0원'],
+      ['한 달 환산 (× 365 ÷ 7 ÷ 12)', `${fmtWon(ok.monthly)}원`],
+    ]);
+  }
+
+  restore();
+  bindMoneyInput(input('wage'));
+  const form = byId<HTMLFormElement>('f');
+  form.addEventListener('input', render);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  byId('clear-inputs').addEventListener('click', () => {
+    store.clear(KEY);
+    form.reset();
+    render();
+  });
+  render();
+  bindResultBar(byId('bar'), byId('result'));
+</script>
